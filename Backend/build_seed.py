@@ -1,7 +1,7 @@
 """Builds hdt.db (SQLite) + seed.json from the team's master crops CSV.
 Run:  python3 build_seed.py [path-to-csv] [out-dir] [homegarden_data.db]
 Principle: nothing is invented. Fields the sources don't state stay NULL.
-Rules/extra species taken from the team's AI-written summary docs are labelled 'hypothesis'."""
+Rules taken from the team's AI-written summary docs are labelled 'hypothesis'."""
 import sys, re, csv, json, sqlite3, os
 from collections import Counter
 
@@ -157,40 +157,7 @@ for d in rows:
         notes_en=("Possible duplicate of Paricá (same species, Schizolobium parahyba) — confirm with the team." if d["sci"] == "Schizolobium parahyba" else None),
     ))
 
-# --- 2. Extra hypothesis species from team docs (only if not already in CSV) ---
-existing_sci = {norm_key(s["scientific_name"]) for s in species if s["scientific_name"]}
-EXTRA = [
-    ("Cacau", "Theobroma cacao", "mid", "medium", "Plantas jovens precisam de sombra e proteção contra seca"),
-    ("Feijão-guandu", "Cajanus cajan", "lower_mid", "unknown", "Adubo verde: cortar e deixar sobre o solo"),
-    ("Crotalária", "Crotalaria spp.", "ground", "unknown", "Adubo verde / fixadora de nitrogênio"),
-    ("Pimenta-do-reino", "Piper nigrum", "mid", "unknown", "Pode crescer sob plantas mais altas"),
-]
-NOTES_EN = {
-    "Cacau": "Young plants need shade and protection from drought",
-    "Feijão-guandu": "Green manure: cut and leave on the soil",
-    "Crotalária": "Green manure / nitrogen fixer",
-    "Pimenta-do-reino": "Can grow beneath taller plants",
-}
-for common, sci, layer, water, note in EXTRA:
-    if norm_key(sci) in existing_sci:
-        continue
-    sid = f"SP-{n:04d}"; n += 1
-    species.append(dict(
-        id=sid, common_name_pt=common, scientific_name=sci, layer_id=layer,
-        succession_stage=None, role_in_system=None, is_panc=0, grown_by_hdt=0,
-        ecocrop_id=None, shade_tolerance=None, drainage_requirement=None,
-        opt_temp_min=None, opt_temp_max=None, abs_temp_min=None, abs_temp_max=None,
-        opt_rain_min=None, opt_rain_max=None, abs_rain_min=None, abs_rain_max=None,
-        light_pt=None, light_en=None, soil_pt=None, soil_en=None,
-        water_need=water, drought_tolerance="unknown", shade_min_pct=None, shade_max_pct=None,
-        soil_ph_min=None, soil_ph_max=None, abs_ph_min=None, abs_ph_max=None,
-        first_harvest_days=None, harvest_notes_pt=None, harvest_notes_en=None,
-        yield_notes=None, yield_notes_en=None, pathogens_notes=None, layout_notes=None,
-        evidence_status="hypothesis", source_id="SRC-T04", source_url=None,
-        raw_source_row=None, notes=note, notes_en=NOTES_EN[common],
-    ))
-
-# --- 3. Parse & link companions cleanly ---
+# --- 2. Parse & link companions cleanly ---
 # Build token -> species_id lookup so companions can link to real IDs
 token_to_id = {}
 for s in species:
@@ -239,7 +206,7 @@ for s, d in zip(species[:len(rows)], rows):
                 source_id="SRC-T01",
             ))
 
-# --- 4. Safe species lookup for rules (never crashes on synonym/CSV moves) ---
+# --- 3. Safe species lookup for rules (never crashes on synonym/CSV moves) ---
 def find_sp(name_or_sci):
     target = norm_key(name_or_sci)
     for s in species:
@@ -250,7 +217,7 @@ def find_sp(name_or_sci):
             return s["id"]
     return None
 
-# --- 5. Homegarden survey (optional) ---
+# --- 4. Homegarden survey (optional) ---
 survey_rows = []
 if os.path.exists(HG):
     def keyof(sci):
@@ -279,14 +246,13 @@ if os.path.exists(HG):
         survey_rows.append((sci, g["common"].most_common(1)[0][0], g["fam"], g["hab"].most_common(1)[0][0], g["org"].most_common(1)[0][0],
                             g["use"].most_common(1)[0][0], g["n"], len(g["mun"]), ", ".join(z for z, _ in g["zones"].most_common()), sid))
 
-# --- 6. Transparent management rules ---
+# --- 5. Transparent management rules ---
 RULES = [
     ("R-001","el_nino",{"water_access":["rain_only","unknown"]},find_sp("Açaí"),"conditional",
      "El Niño: açaí precisa de muita água. Plante só onde houver água confiável ou espere a chuva melhorar.","SRC-T02"),
     ("R-002","el_nino",{},find_sp("Cacau"),"conditional","El Niño: cacau pode dar certo, mas as mudas novas precisam de sombra e proteção contra a seca.","SRC-T02"),
     ("R-003","el_nino",{},find_sp("Cupuaçu"),"conditional","El Niño: cupuaçu pode precisar de mais sombra e água nos períodos secos.","SRC-T02"),
     ("R-004","any",{},find_sp("Ingá-cipó"),"prefer","Ingá dá sombra, protege o solo e os galhos podados viram cobertura (mulch).","SRC-T02"),
-    ("R-005","any",{},find_sp("Feijão-guandu"),"prefer","Guandu: cortar e deixar sobre o solo devolve matéria orgânica e protege contra o sol.","SRC-T04"),
     ("R-006","any",{},None,"practice","Mantenha o solo sempre coberto (folhas, galhos, mulch, plantas baixas). Solo nu esquenta e seca mais rápido.","SRC-T02"),
     ("R-007","el_nino",{},None,"practice","Plante quando houver chuva e umidade no solo — não só pelo calendário. Mudas novas sofrem mais com a seca.","SRC-T02"),
     ("R-008","el_nino",{},None,"practice","Risco de fogo: mantenha aceiros limpos de material seco e deixe água disponível para emergência.","SRC-T02"),
@@ -304,7 +270,6 @@ RULES_EN = {
     "R-002": "El Niño: cacao can work, but young seedlings need shade and protection from drought.",
     "R-003": "El Niño: cupuaçu may need more shade and water during dry periods.",
     "R-004": "Ingá gives shade, protects the soil, and pruned branches become mulch.",
-    "R-005": "Pigeon pea (guandu): cutting it and leaving it on the soil returns organic matter and protects against the sun.",
     "R-006": "Keep the soil covered at all times (leaves, branches, mulch, low plants). Bare soil heats up and dries out faster.",
     "R-007": "Plant when there is rain and moisture in the soil, not just by the calendar. Young seedlings suffer most from drought.",
     "R-008": "Fire risk: keep firebreaks clear of dry material and keep water available for emergencies.",
@@ -317,7 +282,7 @@ RULES_EN = {
     "R-015": "Test the soil before planting. Soils in the region are acidic and poor; add lime and phosphorus only according to the result.",
 }
 
-# --- 7. Write SQLite + seed.json ---
+# --- 6. Write SQLite + seed.json ---
 os.makedirs(OUT, exist_ok=True)
 dbp = f"{OUT}/hdt.db"
 if os.path.exists(dbp):
@@ -368,5 +333,11 @@ seed = dict(
     survey_candidates=q("SELECT scientific_name, common_name, family, growth_habit, origin, use, n_records, n_municipalities FROM homegarden_survey WHERE species_id IS NULL AND use IN ('Food','Food/Medicinal','Shading') AND n_records >= 25 ORDER BY n_records DESC LIMIT 40"),
     sites=q("SELECT id,farm_code,municipality,state,water_access FROM site"),
 )
+for plant in seed["species"]:
+    source_row = json.loads(plant["raw_source_row"] or "{}")
+    plant["intercrop_notes"] = slug(source_row.get("Intercrop")) or None
+    plant["companion_notes"] = slug(source_row.get("Companion Plants")) or None
+    plant["trees_notes"] = slug(source_row.get("Trees")) or None
+
 json.dump(seed, open(f"{OUT}/seed.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print({t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("source","layer","species","species_relation","rule","site","homegarden_survey")})
