@@ -1,6 +1,6 @@
 // horta-app/src/lib/geo.ts
 import powerCache from './data/power_cache.json';
-import soilGrid from './data/soil_grid.json';
+import soilGridUrl from './data/soil_grid.json?url';
 
 export interface ClimateSoil {
   lat: number;
@@ -46,9 +46,47 @@ const powerPoints = Object.entries(powerCache as Record<string, PowerEntry>).map
   return { lat, lon, ...val };
 });
 
-const soilPoints = (soilGrid as { points: [number, number, number][] }).points;
+type SoilPoint = [number, number, number];
+type SoilGrid = { points: SoilPoint[] };
 
-export function lookupLocation(lat: number, lon: number): ClimateSoil {
+let soilPointsPromise: Promise<SoilPoint[]> | null = null;
+
+function isSoilPoint(value: unknown): value is SoilPoint {
+  return Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((part) => typeof part === 'number' && Number.isFinite(part));
+}
+
+function isSoilGrid(value: unknown): value is SoilGrid {
+  return typeof value === 'object' &&
+    value !== null &&
+    'points' in value &&
+    Array.isArray(value.points) &&
+    value.points.every(isSoilPoint);
+}
+
+async function loadSoilPoints(): Promise<SoilPoint[]> {
+  if (!soilPointsPromise) {
+    soilPointsPromise = fetch(soilGridUrl)
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to load local soil grid (${response.status})`);
+        }
+        const data: unknown = await response.json();
+        if (!isSoilGrid(data)) {
+          throw new Error('Local soil grid has an invalid format');
+        }
+        return data.points;
+      })
+      .catch((error: unknown) => {
+        soilPointsPromise = null;
+        throw error;
+      });
+  }
+  return soilPointsPromise;
+}
+
+export async function lookupLocation(lat: number, lon: number): Promise<ClimateSoil> {
   // 1. Nearest climate point from power_cache.json
   let bestClimate = powerPoints[0];
   let minCDist = Infinity;
@@ -61,6 +99,7 @@ export function lookupLocation(lat: number, lon: number): ClimateSoil {
   }
 
   // 2. Nearest soil pH point from soil_grid.json
+  const soilPoints = await loadSoilPoints();
   let bestPh = 5.2;
   let minSDist = Infinity;
   for (let i = 0; i < soilPoints.length; i++) {
