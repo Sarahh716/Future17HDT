@@ -9,19 +9,20 @@
     type ScoredSpecies,
   } from '$lib/recommender';
   import { lookupLocation, PARA_PRESETS } from '$lib/geo';
+  import { L, t } from '$lib/i18n.svelte';
 
-  const LAYERS: { id: LayerId; label: string }[] = [
-    { id: 'emergent', label: 'Emergent Layer' },
-    { id: 'canopy', label: 'Canopy Layer' },
-    { id: 'mid', label: 'Mid-Layer' },
-    { id: 'lower_mid', label: 'Lower Mid-Layer' },
-    { id: 'ground', label: 'Ground Layer (PANCs)' },
+  const LAYERS: { id: LayerId; labelKey: string }[] = [
+    { id: 'emergent', labelKey: 'guild.layer.emergent' },
+    { id: 'canopy', labelKey: 'guild.layer.canopy' },
+    { id: 'mid', labelKey: 'guild.layer.mid' },
+    { id: 'lower_mid', labelKey: 'guild.layer.lower_mid' },
+    { id: 'ground', labelKey: 'guild.layer.ground' },
   ];
 
-  const GUILD_PRESETS: Record<'5' | '4' | '3', { label: string; layers: LayerId[] }> = {
-    '5': { label: '5-Layer Guild', layers: ['emergent', 'canopy', 'mid', 'lower_mid', 'ground'] },
-    '4': { label: '4-Layer Guild', layers: ['canopy', 'mid', 'lower_mid', 'ground'] },
-    '3': { label: '3-Layer Guild', layers: ['mid', 'lower_mid', 'ground'] },
+  const GUILD_PRESETS: Record<'5' | '4' | '3', { labelKey: string; layers: LayerId[] }> = {
+    '5': { labelKey: 'guild.preset.5', layers: ['emergent', 'canopy', 'mid', 'lower_mid', 'ground'] },
+    '4': { labelKey: 'guild.preset.4', layers: ['canopy', 'mid', 'lower_mid', 'ground'] },
+    '3': { labelKey: 'guild.preset.3', layers: ['mid', 'lower_mid', 'ground'] },
   };
 
   // Svelte 5 reactive state
@@ -86,20 +87,20 @@
 
   function useMyGps() {
     if (!navigator.geolocation) {
-      geoStatus = 'GPS not supported in this browser.';
+      geoStatus = t('guild.location.gpsUnsupported');
       return;
     }
-    geoStatus = 'Getting GPS coordinates...';
+    geoStatus = t('guild.location.gpsLoading');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        locationName = `My GPS (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`;
+        locationName = t('guild.location.gpsName', { lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
         climate = lookupLocation(latitude, longitude);
         customSlots = null;
-        geoStatus = 'Location loaded offline from nearest grid point.';
+        geoStatus = t('guild.location.gpsLoaded');
       },
       () => {
-        geoStatus = 'Could not access GPS — click any spot on the map instead.';
+        geoStatus = t('guild.location.gpsDenied');
       }
     );
   }
@@ -136,42 +137,66 @@
     activeLayers = activeLayers.filter((id) => id !== layer);
     customSlots = { ...guild.slots, [layer]: null };
   }
+
+  function metricStatus(status: string) {
+    return t(status === 'optimal' ? 'guild.metric.optimal'
+      : status === 'tolerated' ? 'guild.metric.tolerated'
+      : status === 'out' ? 'guild.metric.out'
+      : 'ev.data_gap');
+  }
+
+  function warningText(warning: string) {
+    if (warning.includes('No nitrogen-fixer')) return t('guild.warning.healer');
+    if (warning.includes('No primary cash crop')) return t('guild.warning.cash');
+    if (warning.includes('No PANC')) return t('guild.warning.panc');
+    if (warning.startsWith('Avoid planting')) return t('guild.warning.avoid');
+    return warning;
+  }
+
+  function blueprintText() {
+    const name = (layer: LayerId) => guild.slots[layer]?.species.common_name_pt ?? '—';
+    return [
+      `${t('guild.layer.emergent')} / ${t('guild.layer.canopy')}: ${name('emergent')} + ${name('canopy')}`,
+      `${t('guild.layer.mid')}: ${name('mid')}`,
+      `${t('guild.layer.lower_mid')} / ${t('guild.layer.ground')}: ${name('lower_mid')} + ${name('ground')}`,
+    ];
+  }
 </script>
 
-<main style="max-width: 820px; margin: 1.5rem auto; padding: 1rem; font-family: system-ui, sans-serif;">
-  <h1 style="margin-bottom: 0.25rem;">Syntropic Guild Builder</h1>
+<main class="guild-builder">
+  <h1>{t('guild.title')}</h1>
 
   <!-- Stepper -->
-  <div style="display: flex; gap: 0.5rem; margin: 1rem 0 1.5rem;">
-    <button onclick={() => (step = 1)} style="flex: 1; padding: 0.6rem; cursor: pointer; font-weight: {step === 1 ? 'bold' : 'normal'}; background: {step === 1 ? '#1b5e20' : '#eee'}; color: {step === 1 ? '#fff' : '#222'}; border: none; border-radius: 6px;">
-      1. Location
+  <div class="guild-stepper">
+    <button onclick={() => (step = 1)} class="guild-step" class:active={step === 1}>
+      1. {t('guild.step.location')}
     </button>
-    <button onclick={() => (step = 2)} style="flex: 1; padding: 0.6rem; cursor: pointer; font-weight: {step === 2 ? 'bold' : 'normal'}; background: {step === 2 ? '#1b5e20' : '#eee'}; color: {step === 2 ? '#fff' : '#222'}; border: none; border-radius: 6px;">
-      2. Main Plant ({compatiblePlants.length})
+    <button onclick={() => (step = 2)} class="guild-step" class:active={step === 2}>
+      2. {t('guild.step.plant')} ({compatiblePlants.length})
     </button>
-    <button onclick={() => (step = 3)} style="flex: 1; padding: 0.6rem; cursor: pointer; font-weight: {step === 3 ? 'bold' : 'normal'}; background: {step === 3 ? '#1b5e20' : '#eee'}; color: {step === 3 ? '#fff' : '#222'}; border: none; border-radius: 6px;">
-      3. 5-Layer Guild
+    <button onclick={() => (step = 3)} class="guild-step" class:active={step === 3}>
+      3. {t('nav.guild')}
     </button>
   </div>
 
   <!-- STEP 1: LOCATION & PARÁ MAP -->
   {#if step === 1}
     <section>
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
-        <h2 style="margin: 0;">Pick Location in Pará</h2>
-        <button onclick={useMyGps} style="padding: 0.5rem 0.9rem; background: #0d47a1; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
-          📍 Use My GPS Location
+      <div class="guild-heading-row">
+        <h2>{t('guild.location.title')}</h2>
+        <button onclick={useMyGps} class="gps-button">
+          {t('guild.location.gps')}
         </button>
       </div>
-      {#if geoStatus}<p style="margin: 0 0 0.75rem; color: #555; font-size: 0.9rem;">{geoStatus}</p>{/if}
+      {#if geoStatus}<p class="guild-status">{geoStatus}</p>{/if}
 
-      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; align-items: start;">
+      <div class="guild-location-grid">
         <!-- Interactive Leaflet Satellite/Street Map -->
         <ParaMap
           lat={climate.lat}
           lon={climate.lon}
           onSelect={(newLat, newLon, label) => {
-            locationName = label ?? `Custom Point (${newLat.toFixed(2)}, ${newLon.toFixed(2)})`;
+            locationName = label ?? t('guild.location.custom', { lat: newLat.toFixed(2), lon: newLon.toFixed(2) });
             climate = lookupLocation(newLat, newLon);
             customSlots = null;
             geoStatus = '';
@@ -179,34 +204,34 @@
         />
 
         <!-- Auto-loaded Climate & Soil Card -->
-        <div style="border: 1px solid #ddd; border-radius: 8px; padding: 1rem; background: #fafafa;">
-          <h3 style="margin-top: 0;">{locationName}</h3>
-          <p style="font-size: 0.85rem; color: #666; margin-top: -0.5rem;">
-            Lat {climate.lat}, Lon {climate.lon} • Elev {climate.elevationM} m
+        <div class="guild-location-card">
+          <h3>{locationName}</h3>
+          <p class="guild-meta">
+            {t('guild.location.lat')} {climate.lat}, {t('guild.location.lon')} {climate.lon} • {t('guild.location.elev')} {climate.elevationM} m
           </p>
 
-          <div style="display: grid; gap: 0.6rem; margin-top: 1rem;">
-            <label>Temp (°C): <input type="number" step="0.1" bind:value={climate.tempC} oninput={() => (customSlots = null)} /></label>
-            <label>Annual Rain (mm): <input type="number" bind:value={climate.rainMm} oninput={() => (customSlots = null)} /></label>
-            <label>Soil pH: <input type="number" step="0.1" bind:value={climate.soilPh} oninput={() => (customSlots = null)} /></label>
+          <div class="guild-controls">
+            <label>{t('guild.location.temp')}: <input type="number" step="0.1" bind:value={climate.tempC} oninput={() => (customSlots = null)} /></label>
+            <label>{t('guild.location.rain')}: <input type="number" bind:value={climate.rainMm} oninput={() => (customSlots = null)} /></label>
+            <label>{t('guild.location.ph')}: <input type="number" step="0.1" bind:value={climate.soilPh} oninput={() => (customSlots = null)} /></label>
             <label>
-              Drainage:
+              {t('guild.location.drainage')}:
               <select bind:value={climate.drainage} onchange={() => (customSlots = null)}>
-                <option value="well_drained">Well Drained (Terra Firme)</option>
-                <option value="wet">Wet / Floodplain (Várzea)</option>
+                <option value="well_drained">{t('guild.location.well')}</option>
+                <option value="wet">{t('guild.location.wet')}</option>
               </select>
             </label>
             <label>
               <input type="checkbox" bind:checked={preferPancs} onchange={() => (customSlots = null)} />
-              Prioritize PANCs
+              {t('guild.location.prioritize')}
             </label>
           </div>
 
           <button
             onclick={() => (step = 2)}
-            style="margin-top: 1.25rem; width: 100%; padding: 0.7rem; background: #1b5e20; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"
+            class="guild-primary-button"
           >
-            Next: Choose Main Plant ({compatiblePlants.length} fit here) →
+            {t('guild.location.next', { n: compatiblePlants.length })}
           </button>
         </div>
       </div>
@@ -215,25 +240,24 @@
   <!-- STEP 2: CHOOSE MAIN PLANT & INSPECT INFO -->
   {:else if step === 2}
     <section>
-      <h2>Choose Your Main Plant</h2>
-      <p style="color: #555; margin-top: -0.5rem;">
-        Showing <strong>{compatiblePlants.length}</strong> species suitable for {locationName} ({climate.tempC}°C, {climate.rainMm} mm/yr, pH {climate.soilPh}).
-      </p>
+      <h2>{t('guild.choose.title')}</h2>
+      <p class="guild-subtitle">{t('guild.choose.subtitle', { n: compatiblePlants.length, name: locationName, temp: climate.tempC, rain: climate.rainMm, ph: climate.soilPh })}</p>
 
-      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 1rem; align-items: start;">
+      <div class="guild-plant-grid">
         <!-- Clickable Plant List -->
-        <div style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 460px; overflow-y: auto; padding-right: 0.25rem;">
+        <div class="guild-plant-list">
           {#each compatiblePlants as item}
             {@const active = inspectedPlant?.species.id === item.species.id}
             <button
               onclick={() => pickPlant(item.species.id)}
-              style="text-align: left; padding: 0.65rem; border-radius: 6px; cursor: pointer; border: 2px solid {active ? '#1b5e20' : '#ddd'}; background: {active ? '#e8f5e9' : '#fff'};"
+              class="guild-plant-button"
+              class:active
             >
-              <div style="display: flex; justify-content: space-between;">
+              <div class="guild-plant-row">
                 <strong>{item.species.common_name_pt}</strong>
-                <span style="font-size: 0.8rem; color: #2e7d32;">Score {item.score}</span>
+                <span class="guild-score">{t('guild.score')}: {item.score}</span>
               </div>
-              <div style="font-size: 0.8rem; color: #555;">
+              <div class="guild-plant-summary">
                 {item.species.layer_id} • {item.species.role_in_system ?? '—'}
                 {#if item.species.is_panc === 1} • 🌿 PANC{/if}
               </div>
@@ -244,42 +268,42 @@
         <!-- Selected Plant Info Card -->
         {#if inspectedPlant}
           {@const sp = inspectedPlant.species}
-          <div style="border: 1px solid #ccc; border-radius: 8px; padding: 1.1rem; background: #fafafa;">
-            <h3 style="margin: 0;">{sp.common_name_pt}</h3>
-            <p style="margin: 0.2rem 0 0.8rem; font-style: italic; color: #555;">{sp.scientific_name ?? '—'}</p>
+          <div class="guild-plant-card">
+            <h3>{sp.common_name_pt}</h3>
+            <p class="guild-scientific">{sp.scientific_name ?? '—'}</p>
 
-            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; font-size: 0.8rem;">
-              <span style="background: #e0f2f1; padding: 0.2rem 0.5rem; border-radius: 4px;">Layer: {sp.layer_id}</span>
-              {#if sp.succession_stage}<span style="background: #ede7f6; padding: 0.2rem 0.5rem; border-radius: 4px;">{sp.succession_stage}</span>{/if}
-              {#if sp.role_in_system}<span style="background: #fff3e0; padding: 0.2rem 0.5rem; border-radius: 4px;">{sp.role_in_system}</span>{/if}
-              {#if sp.is_panc === 1}<span style="background: #e8f5e9; padding: 0.2rem 0.5rem; border-radius: 4px;">🌿 PANC</span>{/if}
+            <div class="guild-tags">
+              <span class="guild-tag guild-tag-cyan">{t('f.layer')}: {t('guild.layer.' + sp.layer_id)}</span>
+              {#if sp.succession_stage}<span class="guild-tag guild-tag-purple">{sp.succession_stage}</span>{/if}
+              {#if sp.role_in_system}<span class="guild-tag guild-tag-orange">{sp.role_in_system}</span>{/if}
+              {#if sp.is_panc === 1}<span class="guild-tag guild-tag-green">🌿 PANC</span>{/if}
             </div>
 
-            <div style="font-size: 0.9rem; display: grid; gap: 0.5rem;">
-              <div><strong>Harvest:</strong> {sp.harvest_notes_en ?? sp.harvest_notes_pt ?? '—'}</div>
-              <div><strong>Layout / Spacing:</strong> {sp.layout_notes ?? '—'}</div>
-              <div><strong>Shade Tolerance:</strong> {sp.shade_tolerance ?? '—'}</div>
+            <div class="guild-details">
+              <div><strong>{t('f.harvest')}:</strong> {L(sp, 'harvest_notes') ?? '—'}</div>
+              <div><strong>{t('guild.layout')}:</strong> {sp.layout_notes ?? '—'}</div>
+              <div><strong>{t('guild.shade')}:</strong> {sp.shade_tolerance ?? '—'}</div>
 
               {#each inspectedPlant.metrics as m}
-                {@const color = m.status === 'optimal' ? '#1b5e20' : m.status === 'out' ? '#c62828' : '#b26a00'}
                 <div>
-                  <strong>{m.label}:</strong> Optimal {m.range} · Site {m.siteVal} →
-                  <span style="color: {color}; font-weight: 600;">
-                    {m.statusLabel} {m.pts > 0 ? `+${m.pts}` : `−${Math.abs(m.pts)}`}
+                  <strong>{m.label === 'Rain' ? t('guild.location.rain') : m.label === 'Temperature' ? t('guild.location.temp') : t('guild.location.ph')}:</strong>
+                  {t('guild.metric.optimal')} {m.range} · {m.siteVal} →
+                  <span class:guild-metric-optimal={m.status === 'optimal'} class:guild-metric-out={m.status === 'out'} class:guild-metric-other={m.status !== 'optimal' && m.status !== 'out'}>
+                    {metricStatus(m.status)} {m.pts > 0 ? `+${m.pts}` : `−${Math.abs(m.pts)}`}
                   </span>
                 </div>
               {/each}
 
               {#if inspectedPlant.penalties?.length > 0}
-  <div style="background: #ffebee; border: 1px solid #ef9a9a; color: #b71c1c; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.25rem; font-size: 0.83rem;">
+  <div class="guild-alert">
     {inspectedPlant.penalties.join(' • ')}
   </div>
 {/if}
 
               <!-- Green Bonus Breakdown -->
               {#if inspectedPlant.reasons?.length > 0}
-                <div style="background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.25rem; font-size: 0.83rem;">
-                  <strong>Site bonuses:</strong> {inspectedPlant.reasons.join(' • ')}
+                <div class="guild-bonus">
+                  <strong>{t('guild.siteBonuses')}:</strong> {inspectedPlant.reasons.join(' • ')}
                 </div>
               {/if}
             </div>
@@ -291,9 +315,9 @@
                 guildMode = null;
                 step = 3;
               }}
-              style="margin-top: 1.25rem; width: 100%; padding: 0.75rem; background: #1b5e20; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"
+              class="guild-primary-button"
             >
-              Build Guild Around {sp.common_name_pt} →
+              {t('guild.buildAround', { name: sp.common_name_pt })}
             </button>
           </div>
         {/if}
@@ -303,85 +327,83 @@
   <!-- STEP 3: BUILD GUILD & BLUEPRINT -->
   {:else}
     <section>
-      <h2 style="margin-top: 0;">Build Your Guild</h2>
+      <h2>{t('guild.build.title')}</h2>
 
       <!-- 1. Choose Guild Type First -->
-      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+      <div class="guild-modes">
         {#each (['3', '4', '5'] as const) as mode}
           <button
             onclick={() => chooseGuildMode(mode)}
-            style="padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; border: 1px solid #1b5e20; background: {guildMode === mode ? '#1b5e20' : '#fff'}; color: {guildMode === mode ? '#fff' : '#1b5e20'};"
+            class="guild-mode-button"
+            class:active={guildMode === mode}
           >
-            {GUILD_PRESETS[mode].label}
+            {t(GUILD_PRESETS[mode].labelKey)}
           </button>
         {/each}
         <button
           onclick={() => chooseGuildMode('custom')}
-          style="padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; border: 1px solid #1b5e20; background: {guildMode === 'custom' ? '#1b5e20' : '#fff'}; color: {guildMode === 'custom' ? '#fff' : '#1b5e20'};"
+          class="guild-mode-button"
+          class:active={guildMode === 'custom'}
         >
-          Custom Guild
+          {t('guild.custom')}
         </button>
       </div>
 
       {#if !guildMode}
-        <p style="color: #555;">
-          Pick a 3, 4, or 5-layer guild above, or start a Custom Guild around
-          <strong>{mainPlant?.species.common_name_pt ?? 'your main plant'}</strong>.
-        </p>
+        <p class="guild-subtitle">{t('guild.customPrompt', { name: mainPlant?.species.common_name_pt ?? t('guild.step.plant') })}</p>
       {:else}
         {#if guild.warnings.length > 0}
-          <div style="background: #fff3cd; border: 1px solid #ffeeba; padding: 0.75rem; border-radius: 6px; margin-bottom: 1rem;">
+          <div class="guild-warnings">
             {#each guild.warnings as w}
-              <p style="margin: 0.25rem 0;">⚠️ {w}</p>
+              <p>⚠️ {warningText(w)}</p>
             {/each}
           </div>
         {/if}
 
         <!-- Layer Cards (Main Plant is always first) -->
-        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem;">
+        <div class="guild-layers">
           {#each visibleLayers as layer}
             {@const options = getOptionsForLayer(layer.id, site)}
             {@const selected = guild.slots[layer.id]}
             {@const isMain = layer.id === mainPlant?.species.layer_id}
 
-            <div style="border: {isMain ? '2px solid #1b5e20' : '1px solid #ddd'}; background: {isMain ? '#f1f8e9' : '#fff'}; padding: 0.75rem; border-radius: 6px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <strong>{layer.label}</strong>
+            <div class="guild-layer-card" class:main={isMain}>
+              <div class="guild-layer-row">
+                <strong>{t(layer.labelKey)}</strong>
                 {#if isMain}
-                  <span style="font-size: 0.75rem; background: #1b5e20; color: #fff; padding: 0.15rem 0.5rem; border-radius: 4px;">
-                    🔒 Main Plant
+                  <span class="guild-main-badge">
+                    🔒 {t('guild.step.plant')}
                   </span>
                 {:else if guildMode === 'custom'}
                   <button
                     onclick={() => removeLayer(layer.id)}
-                    style="background: none; border: none; color: #c62828; cursor: pointer; font-size: 0.85rem;"
+                    class="guild-remove-button"
                   >
-                    ✕ Remove
+                    ✕ {t('guild.remove')}
                   </button>
                 {/if}
               </div>
 
               {#if isMain && selected}
-                <div style="margin-top: 0.4rem; padding: 0.45rem; background: #fff; border: 1px solid #c8e6c9; border-radius: 4px; font-weight: 600;">
-                  {selected.species.common_name_pt} ({selected.species.role_in_system ?? '—'}) — Score: {selected.score}
+                <div class="guild-main-species">
+                  {selected.species.common_name_pt} ({selected.species.role_in_system ?? '—'})                   — {t('guild.score')}: {selected.score}
                 </div>
               {:else}
                 <select
-                  style="display: block; width: 100%; margin-top: 0.4rem; padding: 0.45rem;"
                   value={selected?.species.id ?? ''}
                   onchange={(e) => swapSlot(layer.id, e.currentTarget.value)}
                 >
-                  <option value="">— Choose a plant —</option>
+                  <option value="">— {t('guild.choosePlant')} —</option>
                   {#each options as opt}
                     <option value={opt.species.id}>
-                      {opt.species.common_name_pt} ({opt.species.role_in_system ?? '—'}) — Score: {opt.score}
+                      {opt.species.common_name_pt} ({opt.species.role_in_system ?? '—'}) — {t('guild.score')}: {opt.score}
                     </option>
                   {/each}
                 </select>
               {/if}
 
               {#if selected}
-                <small style="color: #555;">
+                <small>
                   {selected.species.scientific_name} | {selected.species.succession_stage ?? '—'}
                   {#if selected.reasons.length} • {selected.reasons.join(', ')}{/if}
                 </small>
@@ -392,22 +414,22 @@
 
         <!-- Custom Mode Only: Add Layers -->
         {#if guildMode === 'custom' && hiddenLayers.length > 0}
-          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+          <div class="guild-hidden-layers">
             {#each hiddenLayers as layer}
               <button
                 onclick={() => addLayer(layer.id)}
-                style="padding: 0.35rem 0.7rem; border-radius: 6px; border: 1px dashed #666; background: #fafafa; cursor: pointer; font-size: 0.85rem;"
+                class="guild-add-button"
               >
-                + Add {layer.label}
+                + {t('guild.add', { name: t(layer.labelKey) })}
               </button>
             {/each}
           </div>
         {/if}
 
-        <div style="background: #f4f8f4; padding: 1rem; border-radius: 6px;">
-          <h3 style="margin-top: 0;">Planting Line Blueprint</h3>
+        <div class="guild-blueprint">
+          <h3>{t('guild.blueprint')}</h3>
           <ul>
-            {#each guild.blueprint as line}
+            {#each blueprintText() as line}
               <li>{line}</li>
             {/each}
           </ul>

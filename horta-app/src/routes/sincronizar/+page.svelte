@@ -14,7 +14,7 @@
 
 <div class="card">
 	<h3>{app.online ? t('sync.online') : t('sync.offline')}</h3>
-	<p>{#if pend.length}{@html t('sync.pending', pend.length)}{:else}{t('sync.done')}{/if}</p>
+	<p>{#if pend.length}{@html t('sync.pending', { n: pend.length })}{:else}{t('sync.done')}{/if}</p>
 	<button class="primary" disabled={!pend.length} onclick={send}>{t('sync.send')}</button>
 	<p class="note">{msgKey ? t(msgKey) : ''}</p>
 </div>

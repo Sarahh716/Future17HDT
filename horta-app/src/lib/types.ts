@@ -4,7 +4,7 @@ export interface Species {
 	id: string; common_name_pt: string; scientific_name: string | null; layer_id: string;
 	is_panc: number; grown_by_hdt: number; light_pt: string | null; water_need: 'low' | 'medium' | 'high' | 'unknown';
 	soil_pt?: string | null; light_en?: string | null; soil_en?: string | null; harvest_notes_en?: string | null; yield_notes_en?: string | null; notes_en?: string | null; harvest_notes_pt: string | null; yield_notes: string | null; pathogens_notes: string | null;
-	layout_notes: string | null; evidence_status: Evidence; notes: string | null;
+	layout_notes: string | null; evidence_status: Evidence; notes: string | null; source_id?: string | null;
 }
 export interface Relation { species_a_id: string; species_b_label: string; relation_type: 'intercrop' | 'companion' | 'plant_under' }
 export interface Rule {
