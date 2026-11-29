@@ -6,7 +6,7 @@ import sys, re, csv, json, sqlite3, os
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "horta-crops.csv")
+CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "Horta_da_Terra_Crops_standardized_updated.csv")
 OUT = sys.argv[2] if len(sys.argv) > 2 else HERE
 HG = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "homegarden_data.db")
 
