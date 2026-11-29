@@ -2,24 +2,21 @@
 	import { page } from '$app/state';
 	import { SEED } from '$lib/state.svelte';
 	import { L, t, tr } from '$lib/i18n.svelte';
-	import { canSpeak, evClass, icon, speak } from '$lib/ui';
+	import { formatRange, icon } from '$lib/ui';
 	const s = $derived(SEED.species.find((x) => x.id === page.params.id));
 	const layer = $derived(SEED.layers.find((l) => l.id === s?.layer_id));
-	const rel = $derived(SEED.relations.filter((r) => r.species_a_id === s?.id));
-	const rules = $derived(SEED.rules.filter((r) => r.species_id === s?.id));
-	const survey = $derived(SEED.survey_matches.filter((m) => m.species_id === s?.id));
-	const source = $derived(SEED.sources.find((x) => x.id === s?.source_id));
-	const rows = $derived(
-		s
-			? ([
-					['f.layer', layer ? L(layer, 'name') : null], ['f.light', L(s, 'light')],
-					['f.water', s.water_need !== 'unknown' ? t('water.' + s.water_need) : null], ['f.soil', L(s, 'soil')],
-					['f.harvest', L(s, 'harvest_notes')], ['f.yield', L(s, 'yield_notes')],
-					['f.disease', s.pathogens_notes], ['f.layout', s.layout_notes], ['f.note', L(s, 'notes')]
-				] as [string, string | null][]).filter(([, v]) => v)
-			: []
-	);
-	const spoken = $derived(s ? `${s.common_name_pt}. ${L(s, 'light') ?? ''} ${L(s, 'harvest_notes') ?? ''}` : '');
+	const relationGroups = $derived(s ? [
+		{ key: 'enc.trees', text: s.trees_notes },
+		{ key: 'enc.companions', text: s.companion_notes },
+		{ key: 'enc.intercrop', text: s.intercrop_notes }
+	].filter((group) => group.text) : []);
+	const light = $derived(s ? L(s, 'light') : null);
+	const soil = $derived(s ? L(s, 'soil') : null);
+	const missingCsvValues = $derived(s ? (
+		(s.opt_temp_min === null && s.opt_temp_max === null) ||
+		(s.opt_rain_min === null && s.opt_rain_max === null) ||
+		!light || !soil
+	) : false);
 </script>
 
 {#if !s}
@@ -32,7 +29,7 @@
 				<h2>{s.common_name_pt}</h2>
 				<div class="plant-profile-scientific">{s.scientific_name}</div>
 				<div class="encyclopedia-tags">
-					<span class="tag {evClass(s.evidence_status)}">{t('ev.' + s.evidence_status)}</span>
+					{#if layer}<span class="tag">{L(layer, 'name')}</span>{/if}
 					{#if s.is_panc}<span class="tag" title={t('enc.pancDesc')}>PANC</span>{/if}
 					{#if s.grown_by_hdt}<span class="tag ok">{t('tag.grows')}</span>{/if}
 				</div>
@@ -41,51 +38,47 @@
 
 		<div class="card plant-profile-card">
 			<h3>{t('enc.overview')}</h3>
-			{#if rows.length}
-				<dl class="plant-facts">
-					{#each rows as [k, v] (k)}
-						<div><dt>{t(k)}</dt><dd>{v}</dd></div>
-					{/each}
-				</dl>
-			{:else}
-				<p class="note">{t('plant.nodata')}</p>
-			{/if}
-			{#if canSpeak() && (s.light_pt || s.harvest_notes_pt)}
-				<button class="ghost" onclick={() => speak(spoken)}>{t('plant.listen')}</button>
-			{/if}
+			<dl class="plant-detail-facts">
+				<div><dt>🌡️ {t('enc.optTemp')}</dt><dd>{formatRange(s.opt_temp_min, s.opt_temp_max, t('enc.unit.temp'), 1)}</dd></div>
+				<div><dt>🌧️ {t('enc.annualRain')}</dt><dd>{formatRange(s.opt_rain_min, s.opt_rain_max, t('enc.unit.rain'))}</dd></div>
+				<div><dt>🧪 {t('enc.optPh')}</dt><dd>{formatRange(s.soil_ph_min, s.soil_ph_max, '', 1, 1)}</dd></div>
+				{#if s.drainage_requirement}
+					<div><dt>💧 {t('enc.drainage')}</dt><dd>{tr('drainage', s.drainage_requirement)}</dd></div>
+				{/if}
+			</dl>
+			{#if missingCsvValues}<p class="note plant-source-note">{t('enc.missingSource')}</p>{/if}
 		</div>
 
-		<div class="card plant-evidence">
-			<h3>{t('enc.evidence')}</h3>
-			<p><b>{t('ev.' + s.evidence_status)}</b></p>
-			{#if source}
-				<p><b>{t('enc.source')}:</b> {source.title}</p>
-				{#if source.limitations}<p class="note">{source.limitations}</p>{/if}
+		<div class="plant-condition-grid">
+			<section class="card plant-info-card">
+				<h3>☀️ {t('enc.idealLight')}</h3>
+				<p>{light ?? '—'}</p>
+			</section>
+			<section class="card plant-info-card">
+				<h3>🟤 {t('enc.idealSoil')}</h3>
+				<p>{soil ?? '—'}</p>
+			</section>
+		</div>
+
+		<div class="plant-detail-grid">
+			{#if s.layout_notes}
+				<section class="card plant-info-card">
+					<h3>{t('enc.layout')}</h3>
+					<p>{s.layout_notes}</p>
+				</section>
 			{/if}
+			{#if s.pathogens_notes}
+				<section class="card plant-info-card">
+					<h3>{t('enc.pathogens')}</h3>
+					<p>{s.pathogens_notes}</p>
+				</section>
+			{/if}
+			{#each relationGroups as group (group.key)}
+				<section class="card plant-info-card">
+					<h3>{t(group.key)}</h3>
+					<p>{group.text}</p>
+				</section>
+			{/each}
 		</div>
 	</section>
-	{#if survey.length}
-		<div class="card">
-			<h3>{t('survey.title')}</h3>
-			{#each survey as m (m.scientific_name)}
-				<p>{t('survey.line', { n: m.n_records, m: m.n_municipalities, origin: tr('origin', m.origin), use: tr('use', m.use) })}</p>
-			{/each}
-			<p class="note">{t('survey.note')}</p>
-		</div>
-	{/if}
-	{#if rel.length}
-		<div class="card">
-			<h3>{t('rel.title')}</h3>
-			{#each rel as r, i (i)}<p><b>{t('rel.' + r.relation_type)}:</b> {r.species_b_label}</p>{/each}
-			<p class="note">{t('rel.note')}</p>
-		</div>
-	{/if}
-	{#if rules.length}
-		<div class="card">
-			<h3>{t('alerts.title')}</h3>
-			{#each rules as r (r.id)}
-				<p>{t('sc.' + r.scenario)} {L(r, 'message')} <span class="tag {evClass(r.evidence_status)}">{t('ev.' + r.evidence_status)}</span></p>
-			{/each}
-		</div>
-	{/if}
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import ParaMap from '$lib/ParaMap.svelte';
   import {
     getOptionsForLayer,
@@ -8,7 +9,7 @@
     type SiteInput,
     type ScoredSpecies,
   } from '$lib/recommender';
-  import { lookupLocation, PARA_PRESETS } from '$lib/geo';
+  import { lookupLocation, PARA_PRESETS, type ClimateSoil } from '$lib/geo';
   import { L, t } from '$lib/i18n.svelte';
 
   const LAYERS: { id: LayerId; labelKey: string }[] = [
@@ -29,7 +30,8 @@
   let step = $state<1 | 2 | 3>(1);
   let locationName = $state(PARA_PRESETS[0].name);
   let geoStatus = $state('');
-  let climate = $state(lookupLocation(PARA_PRESETS[0].lat, PARA_PRESETS[0].lon));
+  let climate = $state<ClimateSoil | null>(null);
+  let climateRequestId = 0;
 
   let preferPancs = $state(true);
   let selectedPlantId = $state<string | null>(null);
@@ -39,10 +41,10 @@
 
   // Derived site input
   let site = $derived<SiteInput>({
-    tempC: climate.tempC,
-    rainMm: climate.rainMm,
-    soilPh: climate.soilPh,
-    drainage: climate.drainage,
+    tempC: climate?.tempC,
+    rainMm: climate?.rainMm,
+    soilPh: climate?.soilPh,
+    drainage: climate?.drainage,
     preferPancs,
     primaryCashCropId: selectedPlantId ?? undefined,
   });
@@ -85,6 +87,32 @@
     LAYERS.filter((l) => !activeLayers.includes(l.id) && l.id !== mainPlant?.species.layer_id)
   );
 
+  onMount(() => {
+    void updateClimate(PARA_PRESETS[0].lat, PARA_PRESETS[0].lon);
+  });
+
+  async function updateClimate(
+    lat: number,
+    lon: number,
+    successMessage = '',
+    nextLocationName?: string
+  ): Promise<void> {
+    const requestId = ++climateRequestId;
+    geoStatus = t('guild.location.dataLoading');
+    try {
+      const nextClimate = await lookupLocation(lat, lon);
+      if (requestId !== climateRequestId) return;
+      climate = nextClimate;
+      if (nextLocationName) locationName = nextLocationName;
+      customSlots = null;
+      geoStatus = successMessage;
+    } catch (error) {
+      if (requestId !== climateRequestId) return;
+      console.error('Failed to load local climate and soil data', error);
+      geoStatus = t('guild.location.dataError');
+    }
+  }
+
   function useMyGps() {
     if (!navigator.geolocation) {
       geoStatus = t('guild.location.gpsUnsupported');
@@ -94,10 +122,8 @@
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        locationName = t('guild.location.gpsName', { lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
-        climate = lookupLocation(latitude, longitude);
-        customSlots = null;
-        geoStatus = t('guild.location.gpsLoaded');
+        const name = t('guild.location.gpsName', { lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
+        void updateClimate(latitude, longitude, t('guild.location.gpsLoaded'), name);
       },
       () => {
         geoStatus = t('guild.location.gpsDenied');
@@ -165,6 +191,9 @@
 
 <main class="guild-builder">
   <h1>{t('guild.title')}</h1>
+  {#if !climate}
+    <p class="guild-status">{geoStatus || t('guild.location.dataLoading')}</p>
+  {:else}
 
   <!-- Stepper -->
   <div class="guild-stepper">
@@ -196,10 +225,8 @@
           lat={climate.lat}
           lon={climate.lon}
           onSelect={(newLat, newLon, label) => {
-            locationName = label ?? t('guild.location.custom', { lat: newLat.toFixed(2), lon: newLon.toFixed(2) });
-            climate = lookupLocation(newLat, newLon);
-            customSlots = null;
-            geoStatus = '';
+            const name = label ?? t('guild.location.custom', { lat: newLat.toFixed(2), lon: newLon.toFixed(2) });
+            void updateClimate(newLat, newLon, '', name);
           }}
         />
 
@@ -436,5 +463,6 @@
         </div>
       {/if}
     </section>
+  {/if}
   {/if}
 </main>

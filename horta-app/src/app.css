@@ -97,22 +97,30 @@ select,input,textarea{width:100%;font-size:18px;padding:10px;border-radius:10px;
 .encyclopedia-layers .chip{flex:0 0 auto}
 .encyclopedia-count{font-size:13px;color:var(--mut);margin:6px 0}
 .encyclopedia-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.encyclopedia-card{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;text-decoration:none;color:inherit}
+.encyclopedia-card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:inherit}
+.encyclopedia-card-heading{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center}
 .encyclopedia-card h3{margin:0 0 2px;font-size:17px}
 .encyclopedia-card-icon,.plant-profile-icon{display:grid;place-items:center;background:#edf3e8;border-radius:50%;aspect-ratio:1}
-.encyclopedia-card-icon{font-size:30px}
+.encyclopedia-card-icon{font-size:28px}
 .encyclopedia-tags{display:flex;flex-wrap:wrap;margin-top:5px}
 .encyclopedia-empty{text-align:center}
+.plant-quick-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 0}
+.plant-quick-facts div{min-width:0;background:#f4f1e8;border-radius:9px;padding:7px}
+.plant-quick-facts dt{font-size:11px;color:var(--mut);line-height:1.2}
+.plant-quick-facts dd{font-size:13px;font-weight:700;margin:4px 0 0;overflow-wrap:anywhere}
+.plant-drainage{font-size:13px;color:var(--g);font-weight:600;margin-top:8px}
 .plant-profile-header{display:flex;align-items:center;gap:14px;margin:2px 0 12px}
 .plant-profile-icon{width:78px;font-size:46px}
 .plant-profile-header h2{margin:0;font-size:24px}
 .plant-profile-scientific{font-style:italic;color:var(--mut);margin:2px 0 5px}
-.plant-profile-card h3,.plant-evidence h3{margin-top:0}
-.plant-facts{display:grid;margin:0}
-.plant-facts div{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-.plant-facts div:last-child{border-bottom:0}
-.plant-facts dt{font-weight:700}
-.plant-facts dd{margin:0}
-.plant-evidence p{margin:5px 0}
+.plant-profile-card h3,.plant-info-card h3{margin:0 0 8px}
+.plant-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.plant-detail-facts div{background:#f4f1e8;border-radius:10px;padding:10px}
+.plant-detail-facts dt{font-size:13px;color:var(--mut)}
+.plant-detail-facts dd{font-weight:700;margin:4px 0 0}
+.plant-source-note{margin:8px 0 0}
+.plant-condition-grid,.plant-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.plant-info-card p{margin:0;white-space:pre-line}
+.plant-info-card p+p{margin-top:7px}
 
-@media(max-width:560px){.encyclopedia-grid{grid-template-columns:1fr}.plant-facts div{grid-template-columns:105px 1fr}}
+@media(max-width:560px){.encyclopedia-grid{grid-template-columns:1fr}.plant-detail-facts{grid-template-columns:1fr 1fr}.plant-condition-grid,.plant-detail-grid{grid-template-columns:1fr}}
