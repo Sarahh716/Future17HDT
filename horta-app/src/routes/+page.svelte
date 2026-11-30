@@ -11,6 +11,7 @@
 	{/each}
 </div>
 <div class="grid">
+	<a class="tile" href="/guild"><span class="ic">🌱</span>{t('nav.guild')}<small>{t('home.guildSub')}</small></a>
 	<a class="tile" href="/plantas"><span class="ic">🌳</span>{t('nav.plants')}<small>{t('home.species', { n: SEED.species.length })}</small></a>
 	<a class="tile" href="/planejar"><span class="ic">🗺️</span>{t('nav.plan')}<small>{t('home.planSub')}</small></a>
 	<a class="tile" href="/registrar"><span class="ic">📝</span>{t('nav.log')}<small>{t('home.logSub')}</small></a>

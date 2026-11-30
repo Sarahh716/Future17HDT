@@ -23,7 +23,18 @@ select,input,textarea{width:100%;font-size:18px;padding:10px;border-radius:10px;
 .v-avoid{border-left:6px solid var(--bad)}.v-conditional{border-left:6px solid var(--warn)}.v-prefer{border-left:6px solid var(--ok)}.v-none{border-left:6px solid var(--line)}
 #tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
 #tabs a{flex:1;text-align:center;padding:8px 2px;color:var(--mut);text-decoration:none;font-size:12px}#tabs a span{display:block;font-size:26px}#tabs a.on{color:var(--g);font-weight:700}
-.sev{display:flex;gap:8px}.sev button{font-size:34px;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:4px 10px}.sev button.on{border-color:var(--g);background:#e4f0e4}
+.record-details{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.record-details summary{cursor:pointer;font-weight:600}
+.record-details[open] summary{margin-bottom:8px}
+.guild-rating-scale{display:flex;gap:8px}
+.guild-rating-scale button{flex:1;min-height:44px;background:var(--card);border:2px solid var(--line);border-radius:10px;font-size:18px;font-weight:600;color:var(--ink)}
+.guild-rating-scale button.on{background:var(--g);border-color:var(--g);color:#fff}
+.guild-plot-create,.guild-plot-select{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.guild-plot-create input,.guild-plot-select select{min-width:0}
+.record-form h3{margin-bottom:10px}
+.record-choice{border:0;padding:0;margin:10px 0}
+.record-choice legend{font-weight:600}
+.record-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .note{font-size:14px;color:var(--mut)}table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 .lock{background:#f0e9d6;border:2px dashed var(--warn);border-radius:12px;padding:10px;font-size:15px}
 .lang{background:#ffffff22;color:#ffffffaa;border:0;border-radius:99px;padding:4px 10px;font-size:13px}.lang b{font-weight:600}.lang b.on{color:#fff;text-decoration:underline}
