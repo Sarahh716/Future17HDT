@@ -19,6 +19,6 @@ export function plan(rules: Rule[], species: Species[], i: PlanInput) {
 			return { s, rs, top: rs.reduce((m, r) => Math.max(m, RANK[r.action] ?? 0), 0) };
 		})
 		.filter((x) => x.top > 0)
-		.sort((a, b) => b.top - a.top);
+		.sort((a, b) => a.top - b.top || a.s.common_name_pt.localeCompare(b.s.common_name_pt));
 	return { items, practices: fired.filter((r) => !r.species_id) };
 }
