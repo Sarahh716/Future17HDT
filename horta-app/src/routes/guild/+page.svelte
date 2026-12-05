@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import ParaMap from '$lib/ParaMap.svelte';
   import {
@@ -11,6 +12,9 @@
   } from '$lib/recommender';
   import { lookupLocation, PARA_PRESETS, type ClimateSoil } from '$lib/geo';
   import { L, t } from '$lib/i18n.svelte';
+  import { db, uid } from '$lib/db';
+  import { refresh } from '$lib/state.svelte';
+  import type { SavedGuild } from '$lib/types';
 
   const LAYERS: { id: LayerId; labelKey: string }[] = [
     { id: 'emergent', labelKey: 'guild.layer.emergent' },
@@ -38,6 +42,8 @@
   let customSlots = $state<Record<LayerId, ScoredSpecies | null> | null>(null);
   let guildMode = $state<'5' | '4' | '3' | 'custom' | null>(null);
   let activeLayers = $state<LayerId[]>([]);
+  let saveMessage = $state('');
+  let savingGuild = $state(false);
 
   // Derived site input
   let site = $derived<SiteInput>({
@@ -135,6 +141,54 @@
     selectedPlantId = id;
     customSlots = null;
     guildMode = null;
+  }
+
+  async function saveGuild() {
+    if (!climate || !selectedPlantId || !guildMode || savingGuild) return;
+
+    const now = new Date().toISOString();
+    const slots: SavedGuild['slots'] = {
+      emergent: null,
+      canopy: null,
+      mid: null,
+      lower_mid: null,
+      ground: null,
+    };
+    for (const layer of LAYERS) {
+      slots[layer.id] = guild.slots[layer.id]?.species.id ?? null;
+    }
+
+    const saved: SavedGuild = {
+      id: uid(),
+      name: t('guild.savedName', {
+        plant: mainPlant?.species.common_name_pt ?? t('nav.guild'),
+        location: locationName,
+      }),
+      locationName,
+      climate: { ...climate },
+      preferPancs,
+      selectedPlantId,
+      mode: guildMode,
+      activeLayers: [...activeLayers],
+      slots,
+      notes: [],
+      ratings: [],
+      created_at: now,
+      updated_at: now,
+    };
+
+    savingGuild = true;
+    try {
+      await db.put('guild', saved);
+      await refresh();
+    } catch (error) {
+      console.error('Failed to save guild locally', error);
+      saveMessage = t('guild.saveError');
+      savingGuild = false;
+      return;
+    }
+    savingGuild = false;
+    await goto(`/registrar?guild=${encodeURIComponent(saved.id)}`);
   }
 
   function chooseGuildMode(mode: '5' | '4' | '3' | 'custom') {
@@ -461,6 +515,13 @@
             {/each}
           </ul>
         </div>
+
+        <section>
+          <button class="guild-primary-button" onclick={saveGuild} disabled={savingGuild}>
+            {t(savingGuild ? 'guild.saving' : 'guild.saveToRecords')}
+          </button>
+          <p class="note" aria-live="polite">{saveMessage}</p>
+        </section>
       {/if}
     </section>
   {/if}

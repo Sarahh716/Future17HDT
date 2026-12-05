@@ -9,10 +9,13 @@ npm run dev
 npm run build && npm run preview
 ```
 
-Routes: `/` home · `/plantas` · `/plantas/[id]` · `/planejar` · `/registrar` · `/sincronizar` · `/painel` · `/explorar`.
+Routes: `/` home · `/guild` · `/plantas` · `/plantas/[id]` · `/registrar` · `/sincronizar` · `/planejar` · `/painel` · `/explorar`.
 Data: `src/lib/data/seed.json` is **generated** by `Backend/build_seed.py` — don't edit by hand.
-Local storage: IndexedDB (`src/lib/db.ts`), same fields as `Backend/schema.sql`. `/api/sync` doesn't exist yet (the Sync button
-fails gracefully; JSON export works).
+Local storage: IndexedDB (`src/lib/db.ts`) stores plots, observations, and saved guilds. Create plots inside a saved guild from
+**Record**. Record harvest amounts or describe a plant problem; each record is attached to a plant and plot in its guild. Guilds
+can also have a dated 1–5 rating history. Records remain on this device; JSON export nests plots and their observations under
+each guild and includes ratings, plus flat plot/observation arrays for sharing with a technician. `/api/sync` doesn't exist
+yet, so the Sync button fails gracefully.
 
-> Status: written without the ability to run `npm install`/`vite build` — **not yet compiled**. Expect to fix small
-> type/Svelte warnings on first run (`npm run check`). Behaviour of the rule engine (`src/lib/plan.ts`) was tested against the seed.
+> Status: `npm run build` succeeds. `npm run check` currently reports existing type errors in `src/lib/ParaMap.svelte` and
+> `src/service-worker/index.ts`. The rule engine (`src/lib/plan.ts`) was tested against the seed.

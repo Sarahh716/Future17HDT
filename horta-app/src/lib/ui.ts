@@ -16,7 +16,8 @@ export function formatRange(min: number | null, max: number | null, unit: string
 	return `${format(min)}–${format(max)}${suffix}`;
 }
 // [id, emoji]; labels come from i18n (kind.<id>, role.<id>)
-export const KINDS: [string, string][] = [['harvest', '🧺'], ['survival', '🌱'], ['pest_disease', '🐛'], ['weather_event', '⛈️'], ['soil', '🟤'], ['note', '📝']];
+export const KINDS: [string, string][] = [['harvest', '🧺'], ['plant_problem', '⚠️'], ['survival', '🌱'], ['pest_disease', '🐛'], ['weather_event', '⛈️'], ['soil', '🟤'], ['note', '📝']];
+export const RECORD_KINDS: [string, string][] = [['harvest', '🧺'], ['plant_problem', '⚠️']];
 export const ROLES: [string, string][] = [['farmer', '🧑‍🌾'], ['technician', '🧑‍🔬'], ['manager', '📊'], ['educator', '🎓']];
 export const evClass = (e: string) => (e === 'hypothesis' ? 'hyp' : e === 'data_gap' ? '' : 'ok');
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
