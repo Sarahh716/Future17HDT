@@ -10,6 +10,7 @@
 		{ key: 'enc.companions', text: s.companion_notes },
 		{ key: 'enc.intercrop', text: s.intercrop_notes }
 	].filter((group) => group.text) : []);
+	const surveyMatches = $derived(s ? SEED.survey_matches.filter((match) => match.species_id === s.id) : []);
 	const light = $derived(s ? L(s, 'light') : null);
 	const soil = $derived(s ? L(s, 'soil') : null);
 	const missingCsvValues = $derived(s ? (
@@ -80,5 +81,22 @@
 				</section>
 			{/each}
 		</div>
+
+		<section class="card plant-info-card">
+			<h3>{t('survey.title')}</h3>
+			{#if surveyMatches.length}
+				{#each surveyMatches as match (match.scientific_name)}
+					<p>{t('survey.line', {
+						n: match.n_records,
+						m: match.n_municipalities,
+						origin: tr('origin', match.origin),
+						use: tr('use', match.use)
+					})}</p>
+				{/each}
+			{:else}
+				<p>{t('survey.empty')}</p>
+			{/if}
+			<p class="note">{t('survey.note')}</p>
+		</section>
 	</section>
 {/if}
