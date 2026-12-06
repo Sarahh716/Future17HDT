@@ -1,30 +1,61 @@
 import { db, uid } from './db';
-import type { Obs, PlanInput, Plot, Seed } from './types';
+import type { Obs, PlanInput, Plot, SavedGuild, Seed } from './types';
 import seed from './data/seed.json';
 
 export const SEED = seed as unknown as Seed;
-export const app = $state({ role: null as string | null, deviceId: '', plots: [] as Plot[], obs: [] as Obs[], online: true });
+export const app = $state({ role: null as string | null, deviceId: '', plots: [] as Plot[], obs: [] as Obs[], guilds: [] as SavedGuild[], online: true });
 export const planInput: PlanInput = $state({ scenario: 'normal', water: 'unknown', canopy: 'medium' });
 export const logForm = $state({ plot: '', kind: 'harvest', species: '', qty: '', unit: 'kg', sev: null as number | null, note: '', photo: null as Blob | null });
 
 export async function refresh() {
 	app.obs = await db.all<Obs>('observation');
 	app.plots = await db.all<Plot>('plot');
+	app.guilds = await db.all<SavedGuild>('guild');
 }
 export async function init() {
 	app.online = navigator.onLine;
 	app.role = (await db.get<string>('kv', 'role')) ?? null;
 	app.deviceId = (await db.get<string>('kv', 'device')) ?? uid();
 	await db.put('kv', app.deviceId, 'device');
-	if (!(await db.all('plot')).length)
-		await db.put('plot', { id: uid(), site_id: 'SITE-0001', name: 'Parcela 1', updated_at: new Date().toISOString() });
 	await refresh();
 	logForm.plot ||= app.plots[0]?.id ?? '';
 }
 export async function setRole(r: string) { app.role = r; await db.put('kv', r, 'role'); }
-export async function addPlot(name: string) {
-	const p: Plot = { id: uid(), site_id: 'SITE-0001', name, updated_at: new Date().toISOString() };
+export async function addPlot(name: string, guildId?: string): Promise<Plot> {
+	const p: Plot = { id: uid(), site_id: 'SITE-0001', guild_id: guildId, name, updated_at: new Date().toISOString() };
 	await db.put('plot', p); await refresh(); logForm.plot = p.id;
+	return p;
+}
+async function removePlotsAndRecords(plotIds: string[], removeAllRecords = false) {
+	const ids = new Set(plotIds);
+	await Promise.all([
+		...app.obs.filter((observation) => removeAllRecords || ids.has(observation.plot_id)).map((observation) => db.remove('observation', observation.id)),
+		...plotIds.map((plotId) => db.remove('plot', plotId))
+	]);
+}
+export async function deletePlot(plotId: string) {
+	await removePlotsAndRecords([plotId]);
+	if (logForm.plot === plotId) logForm.plot = '';
+	await refresh();
+}
+export async function deleteGuild(guildId: string) {
+	const deletingLastGuild = app.guilds.length === 1 && app.guilds[0].id === guildId;
+	const plotIds = app.plots.filter((plot) => deletingLastGuild || plot.guild_id === guildId).map((plot) => plot.id);
+	await removePlotsAndRecords(plotIds, deletingLastGuild);
+	await db.remove('guild', guildId);
+	if (deletingLastGuild || plotIds.includes(logForm.plot)) logForm.plot = '';
+	await refresh();
+}
+export async function deleteOrphanedData() {
+	const guildIds = new Set(app.guilds.map((guild) => guild.id));
+	const activePlotIds = new Set(app.plots.filter((plot) => plot.guild_id && guildIds.has(plot.guild_id)).map((plot) => plot.id));
+	const plotIds = app.plots.filter((plot) => !activePlotIds.has(plot.id)).map((plot) => plot.id);
+	await Promise.all([
+		...app.obs.filter((observation) => !activePlotIds.has(observation.plot_id)).map((observation) => db.remove('observation', observation.id)),
+		...plotIds.map((plotId) => db.remove('plot', plotId))
+	]);
+	if (!activePlotIds.has(logForm.plot)) logForm.plot = '';
+	await refresh();
 }
 export async function saveObservation() {
 	const now = new Date().toISOString();
