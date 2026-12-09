@@ -1,5 +1,6 @@
-"""Builds hdt.db (SQLite) + seed.json from the team's master crops CSV.
+"""Builds hdt.db (SQLite) + the app's seed.json from the team's master crops CSV.
 Run:  python3 build_seed.py [path-to-csv] [out-dir] [homegarden_data.db]
+By default, hdt.db is written here and seed.json is updated in horta-app.
 Principle: nothing is invented. Fields the sources don't state stay NULL.
 Rules taken from the team's AI-written summary docs are labelled 'hypothesis'."""
 import sys, re, csv, json, sqlite3, os
@@ -8,6 +9,7 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "Horta_da_Terra_Crops_standardized_updated.csv")
 OUT = sys.argv[2] if len(sys.argv) > 2 else HERE
+SEED_OUT = OUT if len(sys.argv) > 2 else os.path.join(HERE, "..", "horta-app", "src", "lib", "data")
 HG = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "homegarden_data.db")
 
 LAYERS = [
@@ -284,6 +286,7 @@ RULES_EN = {
 
 # --- 6. Write SQLite + seed.json ---
 os.makedirs(OUT, exist_ok=True)
+os.makedirs(SEED_OUT, exist_ok=True)
 dbp = f"{OUT}/hdt.db"
 if os.path.exists(dbp):
     os.remove(dbp)
@@ -339,5 +342,6 @@ for plant in seed["species"]:
     plant["companion_notes"] = slug(source_row.get("Companion Plants")) or None
     plant["trees_notes"] = slug(source_row.get("Trees")) or None
 
-json.dump(seed, open(f"{OUT}/seed.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+with open(os.path.join(SEED_OUT, "seed.json"), "w", encoding="utf-8") as seed_file:
+    json.dump(seed, seed_file, ensure_ascii=False, indent=1)
 print({t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("source","layer","species","species_relation","rule","site","homegarden_survey")})

@@ -10,7 +10,7 @@ npm run build && npm run preview
 ```
 
 Routes: `/` home · `/guild` · `/plantas` · `/plantas/[id]` · `/registrar` · `/sincronizar` · `/planejar` · `/painel` · `/explorar`.
-Data: `src/lib/data/seed.json` is **generated** by `Backend/build_seed.py` — don't edit by hand.
+Data: `src/lib/data/seed.json` is **generated** in place by `Backend/build_seed.py` — don't edit by hand.
 Local storage: IndexedDB (`src/lib/db.ts`) stores plots, observations, and saved guilds. Create plots inside a saved guild from
 **Record**. Record harvest amounts or describe a plant problem; each record is attached to a plant and plot in its guild. Guilds
 can also have a dated 1–5 rating history. Records remain on this device; JSON export nests plots and their observations under
