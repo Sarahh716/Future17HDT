@@ -40,6 +40,6 @@ The recommendation engine (`src/lib/recommender.ts`) uses a transparent, rule-ba
 
 All species profiles, environmental baselines, and companion relationships are bundled in `horta-app/src/lib/data/seed.json`. Because the recommender reads directly from this file, updating the app's agronomic knowledge requires no changes to the scoring engine.
 
-* **Updating via Source Spreadsheets:** Edit the research spreadsheets (e.g., adding new PANC species, adjusting optimal/absolute temperature, rainfall, or pH bounds, or updating companion/antagonist notes), then re-run the preprocessing script (`build_seed.py`) to regenerate `seed.json`.
+* **Updating via Source Spreadsheets:** Edit the research spreadsheets (`Backend/data/Horta_da_Terra_Crops_standardized_updated.csv`) (e.g., adding new PANC species, adjusting optimal/absolute temperature, rainfall, or pH bounds, or updating companion/antagonist notes), then re-run the preprocessing script (`build_seed.py`) to regenerate `seed.json`.
 * **Direct Edits:** For quick fixes (such as updating a single species' harvest notes or tolerance range), edit the corresponding entry directly in `horta-app/src/lib/data/seed.json`.
 * **Publishing Changes:** Once `seed.json` is updated, rebuild the static bundle (`npm run build`) and push to the repository to trigger a fresh Cloudflare Pages deployment.
