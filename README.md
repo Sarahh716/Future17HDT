@@ -20,7 +20,7 @@
 * **Data & Bundling:** Static offline JSON (`seed.json`) compiled from normalized agronomic spreadsheets and regional environmental datasets
 * **Primary Sources:**
   * agronomic literature (Embrapa, FAO Ecocrop, Plants For A Future)
-  * SoilGrids (downsampled from native 250 m to ~5.5 km grid resolution for offline bundle efficiency) & NASA POWER (regional climate baselines)
+  * SoilGrids (downsampled from native 250 m to ~5.5 km grid resolution for offline bundle efficiency) & NASA POWER (regional climate baselines) (`Backend/build_climate_soil_v2.ipynb`)
   * Embrapa Western Pará Homegarden Survey (5,323 regional records for contextual reference)
 
 ## How the Recommender System Works
